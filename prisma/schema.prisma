@@ -213,6 +213,9 @@ model Result {
   brandPosition Int?       // 1-based order the project's brand appears among tracked brands; null if not mentioned
   citations    Citation[]
   competitorMentions CompetitorMention[]  // per-competitor detection; the project's own brand stays on the fields above
+  // Search queries the platform ran to build its answer (DataForSEO fan_out_queries).
+  // Empty for Google AI Overviews, which don't report them, and for rows saved before this field.
+  fanOutQueries String[]  @default([])
   // Usage and estimated USD cost of producing this result (lib/usage.ts).
   // Null on rows saved before cost tracking, or when the platform timed out.
   inputTokens  Int?

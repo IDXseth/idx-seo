@@ -1,6 +1,6 @@
 import { test, beforeEach, afterEach } from 'node:test'
 import assert from 'node:assert/strict'
-import { queryPlatformRaw, dataforseoRetry } from './ai-clients'
+import { queryPlatformRaw, dataforseoRetry, parseFanOutQueries } from './ai-clients'
 
 // DataForSEO responses are stubbed: each test queues the task results the next
 // fetches return, and records whether each request waited for the async AI Overview.
@@ -69,4 +69,21 @@ test('other task errors are not retried or sent to the fallback', async () => {
   const r = await queryPlatformRaw('google_aio', 'best pos system')
   assert.match(r.responseText, /^\[Error\] DataForSEO task 40501/)
   assert.equal(requests.length, 1)
+})
+
+test('fan-out queries from an LLM response are kept, cleaned and in order', async () => {
+  replies = [ok({
+    items: [{ type: 'message', sections: [{ type: 'text', text: 'Clover is a POS.', annotations: [{ url: 'https://www.clover.com/pos', title: 'Clover' }] }] }],
+    search_results: [],
+    fan_out_queries: ['best POS systems 2026', '  best  pos systems 2026 ', 'clover vs square', ''],
+  })]
+  const r = await queryPlatformRaw('chatgpt', 'best pos system')
+  assert.deepEqual(r.fanOutQueries, ['best POS systems 2026', 'clover vs square'])
+})
+
+test('parseFanOutQueries tolerates a missing or malformed field', () => {
+  assert.deepEqual(parseFanOutQueries(null), [])
+  assert.deepEqual(parseFanOutQueries(undefined), [])
+  assert.deepEqual(parseFanOutQueries('q'), [])
+  assert.deepEqual(parseFanOutQueries([1, 'a', { q: 'b' }]), ['a'])
 })

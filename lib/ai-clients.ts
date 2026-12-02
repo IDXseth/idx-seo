@@ -58,6 +58,9 @@ export interface PlatformCitation {
 export interface RawPlatformResult {
   responseText: string
   citations: PlatformCitation[]
+  // Search queries the model ran to build its answer (DataForSEO's
+  // fan_out_queries). Absent for Google AI Overviews, which don't report them.
+  fanOutQueries?: string[]
   error?: string
   usage?: UsageTotals  // tokens, searches and estimated cost of producing this result
 }
@@ -303,7 +306,29 @@ async function queryLLM(platform: string, promptText: string, meter: UsageMeter)
     addCitation(citationMap, { url, title: r?.title ?? '', domain: extractDomain(url), isExplicitCitation: false })
   }
 
-  return { responseText: text, citations: [...citationMap.values()] }
+  return {
+    responseText: text,
+    citations: [...citationMap.values()],
+    fanOutQueries: parseFanOutQueries(result?.fan_out_queries),
+  }
+}
+
+// DataForSEO's fan_out_queries: an array of query strings, or null when the
+// model didn't search. Trims, drops blanks and case-insensitive repeats, and
+// keeps the model's order.
+export function parseFanOutQueries(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  const seen = new Set<string>()
+  const queries: string[] = []
+  for (const v of value) {
+    if (typeof v !== 'string') continue
+    const q = v.trim().replace(/\s+/g, ' ')
+    const key = q.toLowerCase()
+    if (!q || seen.has(key)) continue
+    seen.add(key)
+    queries.push(q)
+  }
+  return queries
 }
 
 // ─── Google AI Overviews ─────────────────────────────────────────────────────

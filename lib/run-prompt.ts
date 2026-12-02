@@ -55,6 +55,7 @@ export async function runPromptOnPlatforms(
         isCited: result.isCited,
         sentiment: result.sentiment,
         brandPosition: result.brandPosition,
+        fanOutQueries: result.fanOutQueries ?? [],
         // Platform query plus the sentiment call; null when the platform timed out.
         ...usageColumns(result.usage),
       },

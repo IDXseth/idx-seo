@@ -353,6 +353,28 @@ export default async function ResultsDetailPage({
                   )}
                 </div>
 
+                {/* Fan-out queries: the searches the platform ran to build its answer */}
+                {result.fanOutQueries.length > 0 && (
+                  <div className="px-5 pb-4">
+                    <p
+                      className="text-[10px] font-semibold text-(--c-subtle) uppercase tracking-wider mb-2"
+                      title="Fan-out queries: the web searches the platform ran behind the scenes to build this answer"
+                    >
+                      Searches Run ({result.fanOutQueries.length})
+                    </p>
+                    <ul className="flex flex-wrap gap-1.5">
+                      {result.fanOutQueries.map((q) => (
+                        <li
+                          key={q}
+                          className="rounded-md border border-(--c-line-soft) bg-(--c-surface) px-2 py-1 text-[11px] text-(--c-muted)"
+                        >
+                          {highlightTerms(q, ctx)}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
                 {/* Citations */}
                 {result.citations.length > 0 && (() => {
                   const explicitCitations = result.citations.filter((c) => c.isExplicitCitation)
